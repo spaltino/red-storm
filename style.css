@@ -90,7 +90,6 @@ input[type=range]{width:220px;accent-color:var(--orange)}#paused label:has(outpu
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0 calc(var(--vm)*41),#000 calc(var(--vm)*41.6))}
 #scope i{position:absolute;left:50%;top:50%;background:rgba(255,90,50,.9)}#scope i:nth-child(1){width:1px;height:calc(var(--vm)*82);transform:translate(-50%,-50%);-webkit-mask:linear-gradient(#000 47%,transparent 47% 53%,#000 53%);mask:linear-gradient(#000 47%,transparent 47% 53%,#000 53%)}
 #scope i:nth-child(2){height:1px;width:calc(var(--vm)*82);transform:translate(-50%,-50%);-webkit-mask:linear-gradient(90deg,#000 47%,transparent 47% 53%,#000 53%);mask:linear-gradient(90deg,#000 47%,transparent 47% 53%,#000 53%)}
-#scope span{position:absolute;left:50%;top:calc(50% + calc(var(--vm)*34));transform:translateX(-50%);font-size:13px;color:#ff9a70}.touch #scope span{display:none}
 .scoped #scope{display:block}.scoped #cross{display:none}
 #fade{position:fixed;inset:0;background:#050303;opacity:0;pointer-events:none;transition:opacity .9s}#fade.on{opacity:1}
 
@@ -235,7 +234,6 @@ input[type=range]{width:220px;accent-color:var(--orange)}#paused label:has(outpu
 @media(prefers-reduced-motion:reduce){#cores i::after,#finish.big,#touch #tAim.call{animation:none}}
 .cine #finish{visibility:hidden}
 #hud.fin #notice{top:68%;font-size:clamp(20px,calc(var(--vw)*2.6),32px)}#hud.fin #goal,#hud.fin #radio{visibility:hidden}
-#hud.fin #scope span{display:none}
 /* 격파 장면: 위아래 검은 띠, 속도선, 큰 글씨 */
 body.slay::before,body.slay::after{content:'';position:fixed;left:0;right:0;height:10%;background:#000;z-index:2;pointer-events:none;animation:bar .3s ease-out}
 body.slay::before{top:0}body.slay::after{bottom:0}@keyframes bar{from{height:0}}

@@ -6,10 +6,10 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=41';
-import { makePort } from './port.js?v=41';
-import { makeWild } from './wild.js?v=41';
-import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=41';
+import { buildGuns } from './guns.js?v=42';
+import { makePort } from './port.js?v=42';
+import { makeWild } from './wild.js?v=42';
+import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=42';
 
 // 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
 document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
@@ -80,13 +80,13 @@ const bloomSize = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => bloomSize
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const lens = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, ab: { value: 0 }, flash: { value: 0 }, th: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, ab: { value: 0 }, flash: { value: 0 } },
   vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float t,ab,flash,th;varying vec2 u;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float t,ab,flash;varying vec2 u;
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 c=u-.5;float d=dot(c,c);vec2 o=c*(d*.012+ab*.012);
   vec3 k=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b);
-  k*=1.-d*.85;k+=(h(u*900.+fract(t)*40.)-.5)*.035;if(th>0.){float l=dot(k,vec3(.3,.59,.11));k=mix(k,vec3(l*.62+.07+smoothstep(.6,.95,l)*.5)+(h(floor(u*vec2(900.,500.))+fract(t)*9.)-.5)*.09,th);}k=mix(k,vec3(1.,.93,.85),flash);gl_FragColor=vec4(k,1.);}`,
+  k*=1.-d*.85;k+=(h(u*900.+fract(t)*40.)-.5)*.035;k=mix(k,vec3(1.,.93,.85),flash);gl_FragColor=vec4(k,1.);}`,
 });
 composer.addPass(lens);
 
@@ -144,7 +144,7 @@ function loop(n, g, out) {
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
 let packSrc = null, packGuns = null; const packHas = k => !!packSrc && (k in packSrc.module.PACK.lines || !!packSrc.module.PACK.voices?.includes(k));
-const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=41`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=42`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -202,7 +202,7 @@ const ENV = {
   halla: { pal: .2, bg: .95, env: 1.15, fog: 0x5a3026, dens: .0072, hemi: [0xffc0a0, 0x4a2c22, 1.5], sun: [0xffb27a, 3.8, -20, 34, -30], sea: null, rain: false, exp: 1.2, wind: .26, fx: .6, bloom: .45 },
 };
 function setWorld(n) {
-  if (act) act.thermal(false); if (n !== world) tuneReset(); world = n; act = acts[n] || null; const e = envNow = ENV[n], u = ocean.material.uniforms; rig.visible = n === 'rig'; for (const k in acts) acts[k].group.visible = k === n; boxes = act ? act.boxes : rigBoxes; arena = act ? act.arena : rigArena;
+  if (n !== world) tuneReset(); world = n; act = acts[n] || null; const e = envNow = ENV[n], u = ocean.material.uniforms; rig.visible = n === 'rig'; for (const k in acts) acts[k].group.visible = k === n; boxes = act ? act.boxes : rigBoxes; arena = act ? act.arena : rigArena;
   scene.background = e.sky; scene.environment = e.map; slope = e.slope || 0; FX.wz = FX.wy = 0; scene.backgroundIntensity = e.bg; scene.environmentIntensity = e.env; scene.fog.color.set(e.fog); scene.fog.density = e.dens; renderer.toneMappingExposure = e.exp; bloom.strength = e.bloom;
   for (const m of palMats) m.emissiveIntensity = e.pal || 0;
   hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2]; sunLight.color.set(e.sun[0]); sunLight.intensity = e.sun[1]; sunLight.position.set(e.sun[2], e.sun[3], e.sun[4]);
@@ -391,7 +391,7 @@ function buildViewModels() {
     paw(.028, -.085, .1, .16, -.2, .42); paw(-.03, -.045, -.17, -.24, -.24, .4);
     g.userData.muzzle = V3(0, .035, w.id === 'sniper' ? -.5 : -.38); g.visible = i === 0; gunPivot.add(g); views.push(g); return g;
   }; CFG.weapons.forEach(makeView);
-  muzzleFlash.material.opacity = 0; muzzleFlash.renderOrder = 10; gunPivot.add(muzzleFlash, muzzleLight);
+  muzzleFlash.material.opacity = 0; muzzleFlash.renderOrder = 10; gunPivot.add(muzzleFlash); camera.add(muzzleLight);   // 조명은 총 밖에 둔다. 총과 함께 숨기면 조명 수가 바뀌어 모든 재질을 다시 만드느라 화면이 멈춘다
 }
 
 /* ───────── 게임 상태 ───────── */
@@ -484,7 +484,7 @@ function reset(mode, from = 'port') {
   if (finRetry && !finRetry.on) finRetry = null;
   for (const a of [drones, bolts, shells, missiles, pickups, waves]) { for (const e of a) { if (e.o) scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
   timers.length = 0;
-  G = { mode, from, hurtK: (mode === 'easy' ? .5 : 1) * (isTouch ? CFG.touch.hurt : 1), stage: 0, t: 0, cur: 0, world: 'port', slot: [0, 0], wi: 0, arms: armed(), heroes: [0, 1].map(() => ({ hp: 100, down: 0, safe: 9, tox: 0 })), cool: 0, cds: [0, 0, 0, 0, 0, 0, 0, 0], ult: 0, ultReady: false, shots: 0, hits: 0, kills: 0, said: new Set(), over: false, lightning: 6, thermal: true };
+  G = { mode, from, hurtK: (mode === 'easy' ? .5 : 1) * (isTouch ? CFG.touch.hurt : 1), stage: 0, t: 0, cur: 0, world: 'port', slot: [0, 0], wi: 0, arms: armed(), heroes: [0, 1].map(() => ({ hp: 100, down: 0, safe: 9, tox: 0 })), cool: 0, cds: [0, 0, 0, 0, 0, 0, 0, 0], ult: 0, ultReady: false, shots: 0, hits: 0, kills: 0, said: new Set(), over: false, lightning: 6 };
   G.world = WHERE[from] || 'port'; for (const k in acts) acts[k].reset(); setWorld(G.world);
   Object.assign(player, { yaw: 0, pitch: Math.atan(slope), ground: true, recoil: 0, kick: 0, ads: 0 }); place(); player.vel.set(0, 0, 0);
   for (const x of surfs) x.on = x.m.visible = false; endFinale();
@@ -599,7 +599,7 @@ function fire() {
   const m = views[G.wi].userData.muzzle, mw = gunPivot.localToWorld(m.clone()), col = w.color || COLORS[w.kind];
   player.recoil += w.kick * lerp(1, .6, player.ads); player.kick = Math.min(.2, player.kick + (big ? .16 : .05)); FX.shake = Math.min(1, FX.shake + (big ? .24 : .05));
   muzzleFlash.position.copy(m); muzzleFlash.material.rotation = rand(6.28); muzzleFlash.scale.setScalar(big ? .5 : rand(.3, .46)); G.flashT = .05;
-  muzzleFlash.material.color.set(col).multiplyScalar(big ? 1.5 : 2.4); muzzleLight.position.copy(m); muzzleLight.color.set(col);
+  muzzleFlash.material.color.set(col).multiplyScalar(big ? 1.5 : 2.4); muzzleLight.position.copy(m).add(gunPivot.position); muzzleLight.color.set(col);
   spark(mw, big ? 12 : 3, col, 6, .03, .2, d); puff(mw, .16, .5, 0x9a8580, 0, d.clone().multiplyScalar(1.5), 3, .2);
   if (w.shoot) return w.shoot({ o, d, mw, w });
   if (w.kind === 'bullet') { sfx('rifle', .5); const h = trace(o, d); tracer(mw, h.p, 0xffc070); if (isFoe(h)) G.hits++; impact(h, w.dmg, d); }
@@ -739,7 +739,7 @@ function updateRush(F, dt) {
   const to = V3(player.pos.x, player.pos.y + .3, player.pos.z), h = G.heroes[G.cur]; for (let i = 0; i < 6; i++) tracer(at, to.clone().add(V3(rand(-3, 3), 0, rand(-3, 3))), i % 2 ? 0xffb050 : 0xff4a1a, rand(.15, .4), .4); for (let i = 0; i < 5; i++) after(i * .06, () => explode(to.clone().add(V3(rand(-5, 5), 0, rand(-5, 5))), rand(2, 4), 0xff6a20, i % 2));
   ring(V3(to.x, .15, to.z), 14, .7, 0xff6a28); shake(1); FX.flash = .25; sfx('boom', 1.8, .6); if (G.invul <= 0) { h.hp = Math.max(Math.min(h.hp, 8), h.hp - easyAt(RUSH.dmg) * clamp(n / F.total, .35, 1)); h.safe = 0; G.hurt = 1; } notice('합동포격을 맞았어요! 어서 왕의 코어를 쏘세요!', 1.8);
 }
-const rushArt = w => `assets/rush/${w}.jpg?v=41`;
+const rushArt = w => `assets/rush/${w}.jpg?v=42`;
 function endFinale() { $('hud').classList.remove('rush'); $('rush').hidden = $('rushBar').hidden = true; if (rushOrb) rushOrb.visible = false; $('finish').hidden = $('cores').hidden = $('corePtr').hidden = true; $('tAim').classList.remove('call'); $('hud').classList.remove('fin'); }
 const finOpen = () => { const F = G.fin; return F && F.armed && F.t > Math.max(F.b.fin.wait || 1.2, F.b.fin.rush ? RUSH.show : 0); };
 function updateFinale(dt, raw) {
@@ -751,7 +751,7 @@ function updateFinale(dt, raw) {
   }
   if (!F.armed) { F.armed = true; const h = G.heroes[0]; if (h.down > 0) { h.down = 0; h.hp = 60; } if (rush) for (const x of G.heroes) if (!x.down) x.hp = Math.max(x.hp, 80); if (G.cur) swap(true); G.slot[0] = 2; G.wi = 2; G.cool = .3; setView(); }
   if (rush) updateRush(F, dt); if (G.fin !== F) return;
-  F.spots.forEach(q => q.p.copy(q.at())); const open = finOpen(), left = F.spots.filter(q => !q.done), sc = !!G.scoped && open; FX.slow = sc ? rush ? .5 : .4 : 1;
+  F.spots.forEach(q => q.p.copy(q.at())); const open = finOpen(), left = F.spots.filter(q => !q.done), sc = !!G.scoped && open;
   // 확대를 시작하면 가장 가까운 코어 쪽으로 시선을 돌려 준다. 마지막 조준은 직접 한다
   const eye = camera.position, off = q => { const v = LAST.tm.copy(q.p).sub(eye).normalize(), y = Math.atan2(-v.x, -v.z) - player.yaw; return [Math.atan2(Math.sin(y), Math.cos(y)), Math.asin(clamp(v.y, -1, 1)) - player.pitch]; };
   const near = left.map(q => ({ q, o: off(q) })).sort((a, b) => Math.hypot(...a.o) - Math.hypot(...b.o))[0];
@@ -788,7 +788,7 @@ function startSlay(F, mw, to) {
   const d = to.clone().sub(mw), len = d.length(); d.divideScalar(len); const back = trace(to, d.clone().negate(), len, true).t, run = clamp(Math.min(len, back - 1.5), 12, len);
   if (F.go) G.hurtK /= F.b.fin.hurt * (isTouch ? 1.7 : 1); G.fin = null; endFinale(); if (isTouch) setAim(false); else aimHeld = false; fireHeld = false; FX.slow = 1;
   G.slay = { b: F.b, t: 0, step: 0, d, to, from: to.clone().addScaledVector(d, -run), run, all: F.spots.map(x => x.p.clone()), side: rand() < .5 ? -1 : 1, star: glow(0xffffff, 1, 3) }; G.slay.star.visible = false; scene.add(G.slay.star);
-  gunPivot.visible = false; setThermal(false); $('hud').classList.remove('scoped'); G.scoped = false; player.ads = 0; document.body.classList.add('cine', 'slay'); $('speed').hidden = false; slug.visible = true; slug.lookAt(slug.position.clone().add(d));
+  gunPivot.visible = false; setScope(false); player.ads = 0; document.body.classList.add('cine', 'slay'); $('speed').hidden = false; slug.visible = true; slug.lookAt(slug.position.clone().add(d));
   FX.flash = .5; sfx('boom', 1.1, 1.5); sfx('laser', 1, .5); try { navigator.vibrate && navigator.vibrate(40); } catch {}
 }
 function endSlay() { if (slug) slug.visible = false; document.body.classList.remove('slay'); $('speed').hidden = $('slain').hidden = true; if (G && G.slay) { scene.remove(G.slay.star); G.slay.star.material.dispose(); G.slay = null; document.body.classList.remove('cine'); gunPivot.visible = true; player.vel.set(0, 0, 0); } }
@@ -832,7 +832,7 @@ function ult() {
   const c = G.cine = { t: 0, side: room(-1) > room(1) ? -1 : 1, big, to, base, Y, back: m.position.clone(), step: 0, hid: [], orbs: [glow(0xffffff, 1, 3), glow(0x3fb4ff, 1, 3), glow(0xff5f9a, 1, 3)] }; c.orbs.forEach(o => { o.visible = false; scene.add(o); });
   for (const e of [...(act ? act.foes : []), ...drones]) if (e.o && e.o.visible && !(act && e === act.chief.foe) && e.type !== 'tent' && e.o.position.distanceTo(base) < 7) { e.o.visible = false; c.hid.push(e.o); for (const g of e.segs || []) { g.visible = false; c.hid.push(g); } }
   c.marks = missiles.flatMap(e => [e.mark, e.o]); c.marks.forEach(o => o.visible = false);
-  m.position.copy(base); m.rotation.y = Y; m.visible = true; mate.pose(true); gunPivot.visible = false; setThermal(false); $('hud').classList.remove('scoped'); G.scoped = false; document.body.classList.add('cine'); $('threat').style.opacity = 0;
+  m.position.copy(base); m.rotation.y = Y; m.visible = true; mate.pose(true); gunPivot.visible = false; setScope(false); document.body.classList.add('cine'); $('threat').style.opacity = 0;
   sfx('laser', 1.1, .75); sfx('whoosh', 1.2, .8); FX.flash = .5;
 }
 function endUlt() { const c = G.cine; G.cine = null; c.orbs.forEach(o => { scene.remove(o); o.material.dispose(); }); c.hid.concat(c.marks).forEach(o => o.visible = true); mate.pose(false); mate.o.position.copy(c.back); gunPivot.visible = true; document.body.classList.remove('cine'); $('cutin').hidden = true; G.invul = Math.max(G.invul || 0, 1.2); player.vel.set(0, 0, 0); }
@@ -1063,7 +1063,8 @@ function makeMate() {
 function groundAt(x, z, y) { let g = 0; for (const b of boxes) if (x > b.min.x - .2 && x < b.max.x + .2 && z > b.min.z - .2 && z < b.max.z + .2 && b.max.y <= y + .4 && b.max.y > g) g = b.max.y; return g; }
 function collide(p, r, y) { for (const b of boxes) { if (y >= b.max.y - .35 || y + 1.5 < b.min.y) continue; const x = clamp(p.x, b.min.x, b.max.x), z = clamp(p.z, b.min.z, b.max.z), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-5) { p.x = x + dx / d * r; p.z = z + dz / d * r; } else { const s = [[p.x - b.min.x, -1, 0], [b.max.x - p.x, 1, 0], [p.z - b.min.z, 0, -1], [b.max.z - p.z, 0, 1]].sort((a, c) => a[0] - c[0])[0]; p.x += s[1] * (s[0] + r); p.z += s[2] * (s[0] + r); } } p.x = clamp(p.x, arena.x0, arena.x1); p.z = clamp(p.z, arena.z0, arena.z1); if (act && act.fence) act.fence(p, r); }
 
-function setThermal(on) { lens.uniforms.th.value = on ? 1 : 0; bloom.enabled = !on; renderer.toneMappingExposure = envNow.exp * (on ? .34 : 1); if (act) act.thermal(on); }
+// 저격경은 확대만 한다. 볼 것이 적어지는 동안 빛 번짐도 쉬게 해 가볍게 그린다
+function setScope(on) { if (G.scoped === on) return; G.scoped = on; bloom.enabled = !on; $('hud').classList.toggle('scoped', on); }
 function updatePlayer(dt) {
   const P = player; let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + touchMove.x, fz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + touchMove.y; const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
   const run = !(act && act.fly) && (keys.ShiftLeft || keys.ShiftRight || (isTouch && l > .95)) && fz < -.2 && !fireHeld && !aimHeld && !(G.autoT > 0), sp = run ? CFG.sprint : CFG.walk * (aimHeld ? .6 : 1), s = Math.sin(P.yaw), c = Math.cos(P.yaw), k = P.ground ? 12 : 3.5;
@@ -1084,7 +1085,7 @@ function updatePlayer(dt) {
   P.sway.x = damp(P.sway.x, 0, 9, dt); P.sway.y = damp(P.sway.y, 0, 9, dt); const w = W, a = 1 - P.ads * .85, sc = clamp(camera.aspect / 1.3, .5, 1);
   gunPivot.position.set(lerp(.23 * sc, 0, P.ads) + Math.sin(P.bob) * .012 * a + P.sway.x * a, lerp(-.215, w.adsY, P.ads) - Math.abs(Math.cos(P.bob)) * .011 * a - P.sway.y * a, lerp(-.5, -.42, P.ads) + P.kick);
   gunPivot.rotation.set(P.kick * .7 + (run ? -.12 : 0), (run ? .5 : .03) * a + P.sway.x * 1.5, -P.sway.x * 1.2);
-  gunPivot.visible = !scoped; if (G.scoped !== scoped) { G.scoped = scoped; $('hud').classList.toggle('scoped', scoped); } const hot = scoped && G.thermal && !G.fin; setThermal(hot);
+  gunPivot.visible = !scoped; setScope(scoped);
 }
 
 /* ───────── 진행 ───────── */
@@ -1095,7 +1096,7 @@ function lose() { G.over = true; if (G.fin) { G.fin = null; endFinale(); } FX.sl
 const clock = s => `${s / 60 | 0}분 ${String(s % 60 | 0).padStart(2, '0')}초`;
 function finish(t, s) { const best = +store.get('best3.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win && (best || G.from === 'port')) rows.push(['최고 기록', clock(!best ? G.t : G.from === 'port' ? Math.min(best, G.t) : best)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); const top = !!G.win || G.check === stageOf(G.check); $('cont').hidden = top; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', top); $('again').textContent = G.win ? '다시 출격' : '판 처음부터 다시'; show('over'); }
 function resumeBtn() { const ck = store.get('check', ''), can = PLACES[ck] && ck !== 'port'; $('resumeRun').hidden = !can; if (can) $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; }
-function show(p) { if (!(p === 'over' && G && G.win)) hush(); $('toast').hidden = true; pickMode(false); armMode(false); $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); resumeBtn(); running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); shutVip(); for (const n of ['title', 'paused', 'over', 'armory', 'fork']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = true; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
+function show(p) { if (!(p === 'over' && G && G.win)) hush(); $('toast').hidden = true; pickMode(false); armMode(false); if (G) setScope(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); resumeBtn(); running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); shutVip(); for (const n of ['title', 'paused', 'over', 'armory', 'fork']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = true; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
 // 마우스를 게임 화면에 잠근다. 클릭한 지 오래돼 브라우저가 거절하면 클릭하라고 알려 준다
 function relock() {
   if (isTouch || locked()) return; try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {}
@@ -1112,7 +1113,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=41`;
+const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=42`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) {
   v.dataset.n = n; v.ready = null; const a = introFile(n, 'jpg'), b = introFile(n, 'mp4'), put = (p, s) => { if (v.dataset.n !== n) return; v.poster = p; v.src = s; v.preload = 'auto'; };
   if (typeof b === 'string') put(a, b); else { v.removeAttribute('src'); v.removeAttribute('poster'); v.ready = Promise.all([a, b]).then(x => put(...x)).catch(e => { console.warn('intro', n, e); if (v.dataset.n === n) v.dataset.n = ''; }).then(() => { v.ready = null; }); }
@@ -1169,7 +1170,7 @@ function step(raw) {
   if (running && G.slay) return stepSlay(raw);
   if (running && G.cine) { G.t += raw; stepUlt(raw); if (G.cine && G.cine.step === 3) runTimers(raw * FX.slow); camera.updateMatrixWorld(true); updateFX(raw * (G.cine && G.cine.step === 3 ? .6 : 1)); return; }
   const dt = raw * FX.slow; G.t += dt; runTimers(dt); if (!running) return;
-  G.cool -= dt; G.invul = Math.max(0, (G.invul || 0) - dt); G.flashT = (G.flashT || 0) - dt; muzzleFlash.material.opacity = G.flashT > 0 ? 1 : 0; muzzleLight.intensity = G.flashT > 0 ? 22 : 0;
+  G.cool -= dt; G.invul = Math.max(0, (G.invul || 0) - dt); G.flashT = (G.flashT || 0) - dt; muzzleFlash.material.opacity = G.flashT > 0 ? 1 : 0; muzzleLight.intensity = G.flashT > 0 && gunPivot.visible ? 22 : 0;
   G.heroes.forEach((h, i) => { h.safe += dt; if (h.tox > 0) toxTick(h, i, dt); if (h.down > 0) { h.down -= dt; if (h.down <= 0) { h.down = 0; h.hp = 60; notice((i ? '해달' : '수달') + '이 돌아왔어요', 1.4); } } else if (!(h.tox > 0) && (i !== G.cur || h.safe > 6)) h.hp = Math.min(100, h.hp + dt * (i !== G.cur ? 5 : 4)); });
   updatePlayer(dt); camera.updateMatrixWorld(true); if (isTouch) { G.autoT = (G.autoT || 0) - dt; touchAim(dt); } if (fireHeld) fire(); updateDrones(dt); if (act) act.update(dt); boss.update(dt); updateHazards(dt); updateSurfs(dt); if (packGuns) packGuns.update(dt); mate.update(dt); updatePickups(dt); updateFX(dt);
   if (world === 'rig') G.lightning -= dt; if (G.lightning < 0) { G.lightning = rand(4, 11) * (boss.rage ? .5 : 1); skyFlash = 1; after(rand(.3, 1), () => sfx('boom', .35, .45)); }
@@ -1237,7 +1238,7 @@ function shadowGun(h) {
   return g;
 }
 
-const loadUltra = () => [0, 1].forEach(h => new GLTFLoader().loadAsync(`assets/ultra${h}.glb?v=41`).then(g => { if (packGuns) return; g.scene.traverse(o => { if (o.isMesh) o.material = ultraMat[h]; }); models['vip' + h] = { scene: g.scene }; armory.renew('vip' + h); }).catch(() => {}));
+const loadUltra = () => [0, 1].forEach(h => new GLTFLoader().loadAsync(`assets/ultra${h}.glb?v=42`).then(g => { if (packGuns) return; g.scene.traverse(o => { if (o.isMesh) o.material = ultraMat[h]; }); models['vip' + h] = { scene: g.scene }; armory.renew('vip' + h); }).catch(() => {}));
 // 그림자 뒤로 퍼지는 빛살과 반짝이는 별
 function ultraGlow() {
   const o = new THREE.Group(), pal = [[0x0f7dff, 0x7fdcff], [0xff5a1e, 0xffd36a]].map(a => a.map(c => new THREE.Color(c))), N = isTouch ? 34 : 60, pos = new Float32Array(N * 3), k = new Float32Array(N * 2);
@@ -1279,7 +1280,7 @@ const armory = {
 const locked = () => document.pointerLockElement === $('view');
 // 휴대폰은 위아래를 천천히 움직인다. 좌우와 같은 빠르기면 조금만 밀어도 하늘이나 바닥을 보게 된다
 function look(dx, dy, k = 1) { if (isTouch) dy *= CFG.touch.lookY; const s = .0021 * opt.sens * k * lerp(1, cw().zoom / 85, player.ads); player.yaw -= dx * s; player.pitch = clamp(player.pitch - dy * s, -1.35, 1.45); player.sway.x = clamp(player.sway.x - dx * .00022, -.04, .04); player.sway.y = clamp(player.sway.y - dy * .00022, -.04, .04); }
-addEventListener('keydown', e => { if (!running) return; if (['Space', 'Tab'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyQ') swap(); if (e.code === 'KeyF') ult(); if (/^Digit[1234]$/.test(e.code)) pick(+e.code[5] - 1); if (e.code === 'KeyT') { G.thermal = !G.thermal; if (G.scoped) sfx('reload', .3, 2.2); } if (e.code === 'Escape' || e.code === 'KeyP') show('paused'); });
+addEventListener('keydown', e => { if (!running) return; if (['Space', 'Tab'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyQ') swap(); if (e.code === 'KeyF') ult(); if (/^Digit[1234]$/.test(e.code)) pick(+e.code[5] - 1); if (e.code === 'Escape' || e.code === 'KeyP') show('paused'); });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('mousemove', e => { if (running && !isTouch) look(e.movementX, e.movementY); });
 // 격파 장면은 2초쯤 지나면 눌러서 넘길 수 있다
@@ -1341,7 +1342,7 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=41`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=42`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;

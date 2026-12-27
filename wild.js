@@ -1,9 +1,9 @@
 // 2판 곶자왈과 3판 한라산. 공통 도구 → 적 → 2판 무대·지네장로 → 3판 무대·레드 드래곤 순서로 적혀 있습니다.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './vendor/utils/BufferGeometryUtils.js';
-import { makeTrail } from './trail.js?v=41';
-import { makeRail } from './rail.js?v=41';
-import { makeMagma } from './magma.js?v=41';
+import { makeTrail } from './trail.js?v=42';
+import { makeRail } from './rail.js?v=42';
+import { makeMagma } from './magma.js?v=42';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 export const WILD = {
@@ -28,15 +28,14 @@ export function makeWild(K) {
   const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   // 모델에 움직임을 넣는다. code는 정점 p와 시간 t, 개체마다 다른 위상 ph를 쓴다
-  const thermals = [];
   // 휴대폰: 색 그림 하나만 남겨 메모리를 아끼고, 거울처럼 어둡게 비치지 않게 한다
   const lite = x => { if (!isTouch) return; for (const k of ['normalMap', 'roughnessMap', 'metalnessMap']) { if (x[k]) x[k].dispose(); x[k] = null; } x.metalness = .1; x.roughness = .75; };
   function rig(name, code, glowK = .3, rim = [1, .42, .14], head = '', pose = null, frag = '') {
     // rim: 몸 가장자리를 밝혀서 어두운 배경에서도 적의 윤곽이 보이게 한다
     const wire = (x, own) => { x.customProgramCacheKey = () => 'wild-' + name; x.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(3))})*pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),2.2)*.9;${frag}`); if (frag) q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float heat;'); if (!code) return; q.uniforms.t = time; q.uniforms.fl = flap; Object.assign(q.uniforms, own); q.vertexShader = 'uniform float t,fl;\n' + head + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec3 p=position;float ph=modelMatrix[3].x*.6+modelMatrix[3].z*.5;${code}}`); }; };
-    const s = models[name].scene; s.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; const x = m.material; x.side = THREE.DoubleSide; x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = glowK; thermals.push(x); lite(x); wire(x, pose && pose()); });
+    const s = models[name].scene; s.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; const x = m.material; x.side = THREE.DoubleSide; x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = glowK; lite(x); wire(x, pose && pose()); });
     // 혼자만의 자세를 가진 복제본
-    const own = u => { const c = s.clone(); c.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); wire(m.material, u); thermals.push(m.material); } }); return c; };
+    const own = u => { const c = s.clone(); c.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); wire(m.material, u); } }); return c; };
     const b = new THREE.Box3().setFromObject(s); return { s, own, size: b.getSize(V3()), min: b.min.clone(), max: b.max.clone(), mid: b.getCenter(V3()) };
   }
 
@@ -199,8 +198,6 @@ export function makeWild(K) {
       if (!S.on || S.busy || G().over) return; if (T.WAVES[S.wave].chief) { if (T.chief.dying > T.chief.end) { S.on = false; T.done(); } return; } if (T.alive() === 0) { S.busy = true; after(2.6, next); }
     };
     T.ambience = dt => { time.value += dt; for (const f of T.tick) f(dt, time.value); };
-    let hot = false; const saved = new Map();
-    T.thermal = on => { on = !!on; if (on === hot) return; hot = on; for (const m of thermals) { if (on) { saved.set(m, [m.emissiveIntensity, m.emissiveMap]); m.emissiveIntensity = 6; m.emissiveMap = null; } else { const s = saved.get(m) || [.3, m.map]; m.emissiveIntensity = s[0]; m.emissiveMap = s[1]; } m.needsUpdate = true; } };
     // 왕 공통: 체력, 폭주, 쓰러짐
     T.boss = (C, D, on) => {
       Object.assign(C, { alive: false, active: false, dying: 0, hp: 1, maxHp: 1, lag: 1, core: V3(), stun: 0, hot: 0, rage: false });
@@ -280,7 +277,7 @@ export function makeWild(K) {
     const skin = canvasTex(512, 512, g => { g.fillStyle = '#4a3222'; g.fillRect(0, 0, 512, 512); const tone = ['#5e3f27', '#2c1d16', '#74522f', '#3b2519', '#8a6338', '#241812']; for (let i = 0; i < 46; i++) { const y0 = 530 - i * 12, a = 7 + i % 5 * 2, n = 3 + i * 5 % 4; g.fillStyle = tone[i * 7 % 6]; g.beginPath(); g.moveTo(0, 512); for (let x = 0; x <= 512; x += 6) g.lineTo(x, y0 - Math.abs(Math.sin(x / 512 * Math.PI * n + i * 1.7)) * a * 2.2); g.lineTo(512, 0); g.lineTo(0, 0); g.closePath(); g.fill(); g.strokeStyle = 'rgba(12,7,5,.65)'; g.lineWidth = 2.5; g.stroke(); } });
     skin.wrapS = THREE.RepeatWrapping; const wide = v => .43 * Math.sqrt(Math.max(0, 1 - ((v - .42) / (v > .42 ? .585 : .5)) ** 2)), prof = Array.from({ length: 49 }, (_, i) => new THREE.Vector2(Math.max(.001, wide(i / 48) * (1 + .055 * Math.abs(Math.sin(i / 48 * 26)))), i / 48)), shell = new THREE.LatheGeometry(prof, 44), P = shell.attributes.position;
     for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getX(i), P.getZ(i)), y = P.getY(i), k = 1 + .05 * Math.sin(a * 3 + y * 9) + .035 * Math.sin(a * 5 - y * 14); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } shell.computeVertexNormals();
-    const s = new THREE.Group(), add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.frustumCulled = false; s.add(m); return m; }, paper = std(0xffffff, .85, 0, { map: skin, emissive: 0xffffff, emissiveMap: skin, emissiveIntensity: .32, side: THREE.DoubleSide }), steel = std(0x4a4442, .4, .55, { emissive: 0x3a1408, emissiveIntensity: .7 }), holes = [], metal = []; add(shell, paper); thermals.push(paper);
+    const s = new THREE.Group(), add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.frustumCulled = false; s.add(m); return m; }, paper = std(0xffffff, .85, 0, { map: skin, emissive: 0xffffff, emissiveMap: skin, emissiveIntensity: .32, side: THREE.DoubleSide }), steel = std(0x4a4442, .4, .55, { emissive: 0x3a1408, emissiveIntensity: .7 }), holes = [], metal = []; add(shell, paper);
     const on = (geo, a, y, tilt, d) => geo.rotateX(tilt).translate(0, 0, d).rotateY(a).translate(0, y, 0);
     for (const [a, y, r, d] of [[0, .5, .13, .4], [1.05, .7, .085, .36], [-1, .33, .085, .4], [2.5, .55, .1, .4], [-2.3, .68, .08, .37]]) { holes.push(on(new THREE.SphereGeometry(r, 18, 12).scale(1, 1, .5), a, y, 0, d)); metal.push(on(new THREE.TorusGeometry(r * 1.08, r * .24, 8, 22), a, y, 0, d + r * .3)); }
     for (let i = 0; i < 26; i++) { const a = i * 2.4 + .5, y = .16 + (i * .618 % 1) * .74, l = .13 + i % 3 * .04; metal.push(on(new THREE.ConeGeometry(.02, l, 6).translate(0, l / 2, 0), a, y, Math.PI / 2 - .35, wide(y) - .02)); }

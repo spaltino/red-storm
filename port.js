@@ -142,13 +142,12 @@ export function makePort(K) {
   function boom(p, r, dmg, color) { explode(p, r * .75, color); for (const e of [...foes]) { const d = e.c.distanceTo(p) - (e.r || 1); if (d < r) damage(e, dmg * (1 - Math.max(0, d) / r * .6), true); } K.blastDrones(p, r, dmg); const d = p.distanceTo(player.pos); if (d < r) hurt(24 * (1 - d / r), p); }
 
   /* ───────── 외계 게 ───────── */
-  const thermals = [];
   let crabT, robotT;
   function prepare() {
-    crabT = models.crab.scene; crabT.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; const x = m.material; x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = .35; thermals.push(x); x.onBeforeCompile = s => { s.uniforms.t = time; s.vertexShader = 'uniform float t;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    crabT = models.crab.scene; crabT.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; const x = m.material; x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = .35; x.onBeforeCompile = s => { s.uniforms.t = time; s.vertexShader = 'uniform float t;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       {float ph=t*17.+modelMatrix[3].x*.6+modelMatrix[3].z*.5,sd=sign(position.z),lg=smoothstep(.16,.36,abs(position.z))*smoothstep(.02,-.16,position.y),k=sin(ph+position.x*9.+sd*1.57);
       transformed.y+=lg*max(0.,k)*.09;transformed.x+=lg*cos(ph+position.x*9.+sd*1.57)*.07;float cl=smoothstep(.02,.3,position.y);transformed.x+=cl*sin(ph*.31+sd)*.05;transformed.z+=cl*sd*sin(ph*.23)*.03;}`); }; } });
-    robotT = cloneSkinned(models.robot.scene); robotT.traverse(m => { if (m.isSkinnedMesh) { m.material = m.material.clone(); thermals.push(m.material); m.frustumCulled = false; m.castShadow = true; } }); models.drone.scene.traverse(m => m.isMesh && thermals.push(m.material));
+    robotT = cloneSkinned(models.robot.scene); robotT.traverse(m => { if (m.isSkinnedMesh) { m.material = m.material.clone(); m.frustumCulled = false; m.castShadow = true; } });
   }
   function crab(king, x = rand(-26, 26)) {
     const D = king ? PORT.kingCrab : PORT.crab, s = king ? 5 : rand(2.2, 2.7), E0 = edge, o = new THREE.Group(), m = crabT.clone(); m.scale.setScalar(s); m.rotation.y = -Math.PI / 2; m.position.y = s * .42; o.add(m); o.position.set(x, -5, edge - 2.6); host.add(o);
@@ -167,9 +166,8 @@ export function makePort(K) {
   }
 
   /* ───────── 외계 해파리 ───────── */
-  const jellyMat = (tent) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: time, hot: jellyHot }, vertexShader: `uniform float t;varying vec3 n,v;varying vec2 u;varying float ph;void main(){u=uv;ph=t*3.2+modelMatrix[3].x;vec3 p=position;float b=sin(ph);${tent ? 'float k=-p.y;p.x+=sin(ph*1.3+k*2.2+position.z*4.)*k*.16;p.z+=cos(ph+k*1.9+position.x*4.)*k*.16;p.xz*=1.+b*.08;' : 'p.xz*=1.+b*.1*(1.-p.y*.7);p.y*=1.-b*.1;'}vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;v=-q.xyz;gl_Position=projectionMatrix*q;}`,
-    fragmentShader: `uniform float hot;uniform float t;varying vec3 n,v;varying vec2 u;varying float ph;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));${tent ? 'vec3 c=mix(vec3(.9,.25,1.1),vec3(.15,.8,1.2),u.y)*(.25+.55*u.y)*(.6+.4*sin(u.y*24.-ph*4.));' : 'float r=smoothstep(.75,1.,abs(sin(u.x*50.265)));vec3 c=vec3(.18,.62,1.05)*pow(f,1.6)*1.7+vec3(.75,.18,.95)*(.13+r*.3)*(.6+.4*sin(ph));'}gl_FragColor=vec4(mix(c,vec3(1.6),hot),1.);}` });
-  const jellyHot = { value: 0 };
+  const jellyMat = (tent) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: time }, vertexShader: `uniform float t;varying vec3 n,v;varying vec2 u;varying float ph;void main(){u=uv;ph=t*3.2+modelMatrix[3].x;vec3 p=position;float b=sin(ph);${tent ? 'float k=-p.y;p.x+=sin(ph*1.3+k*2.2+position.z*4.)*k*.16;p.z+=cos(ph+k*1.9+position.x*4.)*k*.16;p.xz*=1.+b*.08;' : 'p.xz*=1.+b*.1*(1.-p.y*.7);p.y*=1.-b*.1;'}vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;v=-q.xyz;gl_Position=projectionMatrix*q;}`,
+    fragmentShader: `uniform float t;varying vec3 n,v;varying vec2 u;varying float ph;void main(){float f=1.-abs(dot(normalize(n),normalize(v)));${tent ? 'vec3 c=mix(vec3(.9,.25,1.1),vec3(.15,.8,1.2),u.y)*(.25+.55*u.y)*(.6+.4*sin(u.y*24.-ph*4.));' : 'float r=smoothstep(.75,1.,abs(sin(u.x*50.265)));vec3 c=vec3(.18,.62,1.05)*pow(f,1.6)*1.7+vec3(.75,.18,.95)*(.13+r*.3)*(.6+.4*sin(ph));'}gl_FragColor=vec4(c,1.);}` });
   const bellGeo = new THREE.LatheGeometry(Array.from({ length: 18 }, (_, i) => { const a = i / 17 * Math.PI * .56; return new THREE.Vector2(Math.sin(a) * (1 + (i > 14 ? (i - 14) * .03 : 0)), Math.cos(a) * .85); }), 40);
   const tentGeo = mergeGeometries(Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.283, r = i % 3 ? .75 : .3; return new THREE.PlaneGeometry(i % 3 ? .06 : .22, i % 3 ? 3.4 : 2.4, 1, 18).translate(0, i % 3 ? -1.7 : -1.2, 0).rotateY(a).translate(Math.cos(a) * r, .1, Math.sin(a) * r); }));
   const bellM = jellyMat(false), tentM = jellyMat(true);
@@ -227,7 +225,7 @@ export function makePort(K) {
   const tentacleGeo = new THREE.CylinderGeometry(1, 1, 1, 16, 56, true).translate(0, .5, 0);
   function tentacle(x) {
     const u = { b0: { value: V3() }, b1: { value: V3() }, b2: { value: V3() }, b3: { value: V3() }, rad: { value: 1.45 } }, B = [u.b0.value, u.b1.value, u.b2.value, u.b3.value];
-    const mat = new THREE.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: 3, roughness: .28, metalness: .12 }), dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); thermals.push(mat);
+    const mat = new THREE.MeshStandardMaterial({ map: skin, bumpMap: skin, bumpScale: 3, roughness: .28, metalness: .12 }), dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = CURVE + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 tP,objectNormal;bend(position,tP,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=tP;'); };
     dep.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = CURVE + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed,tN;bend(position,transformed,tN);'); };
     const o = new THREE.Mesh(tentacleGeo, mat); o.customDepthMaterial = dep; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; group.add(o);
@@ -250,7 +248,7 @@ export function makePort(K) {
     return e;
   }
   const kraken = { alive: false, active: false, arms: [], hp: 1, maxHp: 1, lag: 1, core: V3(), stun: 0, name: '심해 대왕문어', tip: '커다란 주황색 눈을 노리세요',
-    build() { const o = kraken.o = new THREE.Group(), m = models.kraken.scene; o.scale.setScalar(1.5); m.scale.setScalar(17); m.rotation.y = -Math.PI / 2; m.traverse(k => { if (k.isMesh) { k.castShadow = true; k.frustumCulled = false; k.material.roughness = .45; thermals.push(k.material); } }); o.add(m); kraken.eye = glow(0xff7a1a, 5, 1.7); o.add(kraken.eye); kraken.eye.position.set(0, 2.9, 5.2); o.visible = false; group.add(o); kraken.arms = [-25, -9, 9, 25].map(tentacle); kraken.arms.forEach(a => { a.o.visible = false; }); },
+    build() { const o = kraken.o = new THREE.Group(), m = models.kraken.scene; o.scale.setScalar(1.5); m.scale.setScalar(17); m.rotation.y = -Math.PI / 2; m.traverse(k => { if (k.isMesh) { k.castShadow = true; k.frustumCulled = false; k.material.roughness = .45; } }); o.add(m); kraken.eye = glow(0xff7a1a, 5, 1.7); o.add(kraken.eye); kraken.eye.position.set(0, 2.9, 5.2); o.visible = false; group.add(o); kraken.arms = [-25, -9, 9, 25].map(tentacle); kraken.arms.forEach(a => { a.o.visible = false; }); },
     reset() { Object.assign(kraken, { alive: false, active: false, dying: 0, stun: 0, rage: false, cd: 3, seq: 0, sink: -18, hot: 0, lag: 1 }); kraken.o.visible = false; kraken.arms.forEach(a => { a.o.visible = false; a.state = 'down'; a.safe = true; a.hp = a.max; a.dead = false; if (a.mark) a.mark.visible = false; }); },
     rise() {
       kraken.maxHp = kraken.hp = G().mode === 'easy' ? PORT.kraken.hpEasy : PORT.kraken.hp; kraken.active = true; kraken.o.visible = true; foes.push(kraken.foe, ...kraken.arms); radio('kraken'); sfx('roar', 1.3, .55); for (let i = 0; i < 16; i++) after(i * .2, () => { shake(.14); splashAt(V3(rand(-12, 12), 0, -46), 3, 7); if (i % 4 === 0) sfx('splash', 1, .5); });
@@ -305,9 +303,7 @@ export function makePort(K) {
   function buildSmoke() { for (const s of smokes) for (let i = 0; i < (isTouch ? 5 : 9); i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.puffTex, color: 0x1d1f22, transparent: true, depthWrite: false, rotation: rand(6) })); group.add(m); plumes.push({ s: m, p: s.p, w: s.s, k: i / 9, life: 9 + s.s * .4 }); } }
 
   prepare(); buildQuay(); buildCargo(); buildCranes(); buildSea(); buildTown(); buildSmoke(); kraken.build(); foes.length = 0; kraken.reset();
-  const saved = new Map(); let hot = false;
-  function thermal(on) { on = !!on; if (on === hot) return; hot = on; jellyHot.value = on ? 1 : 0; for (const m of thermals) { if (on) { saved.set(m, [m.emissive.clone(), m.emissiveIntensity, m.emissiveMap]); m.emissive.set(0xffffff); m.emissiveIntensity = 6; m.emissiveMap = null; } else { const s = saved.get(m); m.emissive.copy(s[0]); m.emissiveIntensity = s[1]; m.emissiveMap = s[2]; } m.needsUpdate = true; } }
   // 다른 무대에 설 때 쓰는 최소한의 판. at은 바다 쪽 끝의 z
-  const guest = (to, at, walls) => { reset(); foes.length = 0; host = to; edge = at; solids = walls; return { group: to, boxes: walls, foes, orbs, damage, update: live, ambience: dt => { time.value += dt; }, thermal() {}, reset() {}, alive: () => 0, WAVES: [], S: { wave: 0 }, chief: { alive: false, dying: 0, core: V3() } }; };
-  return { guest, group, boxes, foes, orbs, arena, sea: SEA, kraken, S, damage, reset, start, update, ambience, thermal, alive, WAVES, next, spawn: { crab, jelly, trooper, ship } };
+  const guest = (to, at, walls) => { reset(); foes.length = 0; host = to; edge = at; solids = walls; return { group: to, boxes: walls, foes, orbs, damage, update: live, ambience: dt => { time.value += dt; }, reset() {}, alive: () => 0, WAVES: [], S: { wave: 0 }, chief: { alive: false, dying: 0, core: V3() } }; };
+  return { guest, group, boxes, foes, orbs, arena, sea: SEA, kraken, S, damage, reset, start, update, ambience, alive, WAVES, next, spawn: { crab, jelly, trooper, ship } };
 }

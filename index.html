@@ -35,14 +35,14 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="view"></canvas>
 
 <div id="hud" hidden>
-  <div id="scope"><i></i><i></i><span>열상 T</span></div>
+  <div id="scope"><i></i><i></i></div>
   <div id="cores" hidden><i></i><i></i></div><div id="corePtr" hidden></div>
   <div id="finish" class="big" role="status" hidden><b id="finTitle"></b><p id="finText"></p><span id="finHint"></span></div>
   <div id="rushBar" hidden><span id="rushText"></span><div><i id="rushFill"></i></div></div>
@@ -93,7 +93,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
       <p class="touchTip">왼쪽을 밀면 이동, 오른쪽을 밀면 조준해요. 적을 겨누면 자동으로 쏘고, [포격]을 누르고 있어도 계속 나가요. 무기는 오른쪽 아래 [바꾸기], 수달과 해달은 [교대]를 눌러요. 저격총은 [저격]으로 확대하고, 바닥의 독은 [점프]로 피해요. 설정은 [멈춤]에 있어요.</p>
       <dl class="keys">
         <div><dt>W A S D, 방향키</dt><dd>이동</dd></div><div><dt>마우스</dt><dd>조준과 발사</dd></div>
-        <div><dt>오른쪽 버튼</dt><dd>정밀 조준</dd></div><div><dt>T</dt><dd>열상</dd></div><div><dt id="gunKeys">1 2 3</dt><dd>무기 바꾸기</dd></div><div><dt>Q</dt><dd>수달·해달 교대</dd></div>
+        <div><dt>오른쪽 버튼</dt><dd>정밀 조준</dd></div><div><dt id="gunKeys">1 2 3</dt><dd>무기 바꾸기</dd></div><div><dt>Q</dt><dd>수달·해달 교대</dd></div>
         <div><dt>Space, Shift</dt><dd>점프, 달리기</dd></div>
         <div><dt>F</dt><dd>합동 포격</dd></div><div><dt>Esc</dt><dd>멈춤</dd></div>
       </dl>
@@ -141,6 +141,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <button id="introSkip">건너뛰기</button>
 </div>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=41"></script>
+<script type="module" src="game.js?v=42"></script>
 </body>
 </html>
